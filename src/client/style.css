@@ -954,6 +954,11 @@ html.leaving main, html.leaving .foot { opacity: 0; transition: opacity .17s eas
 /* 하단 탭에 관리자가 붙으면 5칸 */
 .tab-admin { color: var(--brass); }
 /* 관리자 탭 */
+.adm-dates { display: flex; align-items: center; gap: 6px; margin: -6px 0 0; flex-wrap: wrap; }
+.adm-dates input { flex: 1 1 0; min-width: 0; padding: 7px 6px; border: 1px solid var(--ink-3); border-radius: 8px; background: var(--ink-2); color: var(--hanji); font: inherit; font-size: 14px; }
+#admPeriod { margin-top: 6px; }
+.adm-dates .btn-ghost { flex: none; }
+#admRange { padding-right: 30px; }
 .adm-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0 14px; }
 .adm-seg { display: inline-flex; border: 1px solid var(--ink-3); border-radius: 10px; overflow: hidden; }
 .adm-seg button { border: 0; background: #fff; padding: 8px 12px; font-size: 13.5px; cursor: pointer; color: var(--muted); }

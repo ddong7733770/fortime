@@ -842,19 +842,24 @@ ${cp.more.map(t => `<p class="m-p">${esc(t)}</p>`).join('')}
 // ════════ 관리자 탭: 접속 트래픽 (국가·언어·기기 / 연·월·주·일) ════════
 function renderAdmin() {
   if (!isAdmin()) { location.replace(`/${C}/result/fortune/`); return; }
-  const st = { by: session.get('adm_by') || 'day', range: session.get('adm_range') || '30' };
   const kst = d => new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10);
-  const rangeFrom = r => (r === 'all' ? '2000-01-01' : kst(new Date(Date.now() - (Number(r) - 1) * 864e5)));
+  const today = kst(new Date()), yday = kst(new Date(Date.now() - 864e5));
+  const st = { by: session.get('adm_by') || 'day', range: session.get('adm_range') || '30', from: session.get('adm_from') || kst(new Date(Date.now() - 6 * 864e5)), to: session.get('adm_to') || today };
+  const rangeFrom = r => (r === 'all' ? '2000-01-01' : r === 'yday' ? yday : r === 'today' ? today : kst(new Date(Date.now() - (Number(r) - 1) * 864e5)));
+  // 조회 기간: 직접 지정이면 고른 날짜, 아니면 '최근 N일' (어제는 어제 하루만)
+  const period = () => st.range === 'custom' ? (st.from <= st.to ? [st.from, st.to] : [st.to, st.from]) : [rangeFrom(st.range), st.range === 'yday' ? yday : today];
   const dn = (() => { try { return new Intl.DisplayNames(['ko'], { type: 'region' }); } catch { return null; } })();
   const LN = { ko: '한국어', ja: '일본어', zh: '중국어', en: '영어', es: '스페인어', id: '인도네시아어', etc: '기타' };
   const DV = { mobile: '모바일', tablet: '태블릿', desktop: 'PC' };
   const BY = { day: '일별', week: '주별', month: '월별', year: '연별' };
-  const RG = { 7: '최근 7일', 30: '최근 30일', 90: '최근 90일', 365: '최근 1년', all: '전체' };
+  const RG = { today: '오늘', yday: '어제', 7: '최근 7일', 30: '최근 30일', 90: '최근 90일', 365: '최근 1년', all: '전체', custom: '날짜 직접 지정' };
   const num = n => Number(n || 0).toLocaleString('ko-KR');
   app().innerHTML = `<section class="sec adm" id="admInq"><h1 class="page-h">문의함 <span class="adm-new" id="inqNew" hidden></span></h1><p class="muted small">사이트 '문의하기' 양식으로 들어온 내용입니다. 새 문의가 위에 표시되고, 펼치면 읽음으로 바뀝니다.</p><div id="inqOut"><p class="muted">불러오는 중…</p></div></section>
 <section class="sec adm"><h1 class="page-h">접속 트래픽</h1><p class="muted small">개인 정보 없이 날짜·국가·언어·기기별 숫자만 집계합니다. 날짜는 한국 시간 기준이며, 관리자 본인의 접속은 빠집니다.</p>
 <div class="adm-ctl"><div class="adm-seg" id="admBy">${Object.entries(BY).map(([k, v]) => `<button type="button" data-v="${k}" aria-pressed="${k === st.by}">${v}</button>`).join('')}</div>
 <select id="admRange">${Object.entries(RG).map(([k, v]) => `<option value="${k}"${k === st.range ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
+<div class="adm-dates" id="admDates"${st.range === 'custom' ? '' : ' hidden'}><input type="date" id="admFrom" value="${st.from}" max="${today}" aria-label="시작일"><span>~</span><input type="date" id="admTo" value="${st.to}" max="${today}" aria-label="종료일"><button type="button" class="btn-ghost sm" id="admGo">조회</button></div>
+<p class="muted small" id="admPeriod"></p>
 <div id="admOut"><p class="muted">불러오는 중…</p></div></section>`;
   const bar = (rows, label) => {
     const max = Math.max(1, ...rows.map(r => r.pv));
@@ -873,7 +878,9 @@ function renderAdmin() {
     const out = $('#admOut');
     const name = (profile()?.name || '').trim();
     try {
-      const r = await fetch(`/api/stats?by=${st.by}&from=${rangeFrom(st.range)}&to=${kst(new Date())}`, { headers: { 'x-admin': encodeURIComponent(name) } }).then(x => x.json());
+      const [from, to] = period();
+      $('#admPeriod').textContent = from === to ? `조회 기간: ${from}` : `조회 기간: ${from === '2000-01-01' ? '처음' : from} ~ ${to}`;
+      const r = await fetch(`/api/stats?by=${st.by}&from=${from}&to=${to}`, { headers: { 'x-admin': encodeURIComponent(name) } }).then(x => x.json());
       if (!r.ok) throw new Error(r.error);
       const t = r.total || {};
       out.innerHTML = `<div class="adm-cards"><div><span>페이지뷰</span><b>${num(t.pv)}</b></div><div><span>방문자</span><b>${num(t.uv)}</b></div><div><span>국가 수</span><b>${num(t.countries)}</b></div></div>
@@ -917,7 +924,10 @@ function renderAdmin() {
   };
   loadInq();
   $$('#admBy button').forEach(b => b.addEventListener('click', () => { st.by = b.dataset.v; session.set('adm_by', st.by); $$('#admBy button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); load(); }));
-  $('#admRange').addEventListener('change', e => { st.range = e.target.value; session.set('adm_range', st.range); load(); });
+  $('#admRange').addEventListener('change', e => { st.range = e.target.value; session.set('adm_range', st.range); $('#admDates').hidden = st.range !== 'custom'; load(); });
+  const setDates = () => { st.from = $('#admFrom').value || st.from; st.to = $('#admTo').value || st.to; session.set('adm_from', st.from); session.set('adm_to', st.to); load(); };
+  $('#admGo').addEventListener('click', setDates);
+  $$('#admFrom, #admTo').forEach(i => i.addEventListener('change', setDates));
   load();
 }
 
