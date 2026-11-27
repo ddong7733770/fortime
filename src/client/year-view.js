@@ -2,7 +2,7 @@
 import { SJ } from './engine.js';
 import { esc, fmt } from './saju-view.js';
 
-import { GOAT, SHEEP_PNG } from './goat.js';
+import { GOAT, CARD_BG } from './goat.js';
 export { GOAT };
 
 const DOMS = ['wealth', 'love', 'work', 'health'];
@@ -99,37 +99,33 @@ export function yearLockHTML(Y) {
 <div class="y-lock-box"><b>${esc(Y.lock.title)}</b><p>${esc(Y.lock.desc)}</p><button type="button" class="btn-primary y-btn" id="yUnlock">${esc(Y.lock.btn)}</button><small>${esc(Y.lock.note)}</small></div></div>`;
 }
 
-// ── 공유 카드: 이름은 넣지 않음(개인정보 없이 키워드·점수·좋은 달만)
+// ── 공유 카드: 2027 카드 바탕(public/images/card-2027.webp) 위에 이름·점수·키워드·한 줄 평·최고의 달·행운의 색
+// 좌표는 바탕 원본(610×1088) 기준 → 카드 크기(1080 폭)로 비례 확대. 이름이 없으면 이름 띠에 '2027 붉은 양의 해' 문구
 const loadImg = src => new Promise((ok, no) => { const img = new Image(); img.onload = () => ok(img); img.onerror = no; img.src = src; });
-function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-export async function makeCard(Y, S, chart, yf) {
+export async function makeCard(Y, S, chart, yf, name = '') {
   const serif = '"Noto Serif KR", serif', sans = '"Pretendard Variable", Pretendard, system-ui, sans-serif';
   try { await Promise.all([document.fonts.load(`700 80px ${serif}`, '정미년'), document.fonts.load(`600 40px ${sans}`, '키워드')]); } catch { /* 시스템 글꼴로 */ }
-  const W = 1080, H = 1920, cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
+  const bg = await loadImg(CARD_BG);
+  const W = 1080, k = W / bg.naturalWidth, H = Math.round(bg.naturalHeight * k), p = v => v * k;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#FFF9F0'); g.addColorStop(0.5, '#FFEBD2'); g.addColorStop(1, '#F9D3A8');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  // 바탕 무늬: 구름 점
-  ctx.fillStyle = 'rgba(242,193,78,.14)';
-  for (let i = 0; i < 26; i++) { ctx.beginPath(); ctx.arc((i * 233) % W, (i * 397) % 900, 30 + (i % 4) * 14, 0, Math.PI * 2); ctx.fill(); }
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#B5652F'; ctx.font = `600 38px ${sans}`; ctx.fillText(Y.hero.kicker, W / 2, 150);
-  ctx.fillStyle = '#C8372D'; { let sz = 92; ctx.font = `700 ${sz}px ${serif}`; while (sz > 50 && ctx.measureText(Y.hero.kwTitle).width > W - 120) { sz -= 4; ctx.font = `700 ${sz}px ${serif}`; } } ctx.fillText(Y.hero.kwTitle, W / 2, 262);
-  try { const img = await loadImg(SHEEP_PNG); const h = 540, w = Math.round(h * img.naturalWidth / img.naturalHeight); ctx.drawImage(img, W / 2 - w / 2, 290, w, h); } catch { /* */ }
-  // 크림 패널
-  ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = 'rgba(160,80,40,.18)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12; rrect(ctx, 70, 850, W - 140, 860, 48); ctx.fill(); ctx.shadowColor = 'transparent';
-  ctx.fillStyle = '#C8372D';
-  // 키워드가 길면(영어 등) 패널 너비에 맞게 글자 크기를 줄임
-  yf.kw.forEach((k, i) => { let sz = k.length > 4 ? 84 : 100; ctx.font = `700 ${sz}px ${serif}`; while (sz > 40 && ctx.measureText(`#${k}`).width > W - 220) { sz -= 4; ctx.font = `700 ${sz}px ${serif}`; } ctx.fillText(`#${k}`, W / 2, 1010 + i * 150); });
-  ctx.strokeStyle = '#EAD7C0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(170, 1380); ctx.lineTo(W - 170, 1380); ctx.stroke();
-  const rows = [[Y.hero.scoreLabel, `${yf.score} · ${Y.hero.bandName[yf.band]}`], [Y.card.best, msShort(Y, yf.best)], [Y.card.color, S.yong[chart.fav.yong].color]];
-  rows.forEach(([a, b], i) => {
-    const y = 1462 + i * 82;
-    ctx.textAlign = 'left'; ctx.fillStyle = '#9A7F68'; ctx.font = `600 36px ${sans}`; ctx.fillText(a, 170, y);
-    ctx.textAlign = 'right'; ctx.fillStyle = '#3B2320'; let sz = 40; ctx.font = `700 ${sz}px ${sans}`; while (sz > 24 && ctx.measureText(b).width > 520) { sz -= 2; ctx.font = `700 ${sz}px ${sans}`; } ctx.fillText(b, W - 170, y);
-  });
-  ctx.textAlign = 'center'; ctx.fillStyle = '#8E1D17'; ctx.font = `700 40px ${serif}`; ctx.fillText(Y.card.brand, W / 2, 1800);
-  ctx.font = `500 30px ${sans}`; ctx.fillStyle = '#9A7F68'; ctx.fillText(Y.card.site, W / 2, 1850);
+  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bg, 0, 0, W, H);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // 글자가 칸보다 길면(영어·스페인어 등) 크기를 줄여 맞춤
+  const text = (t, x, y, size, weight, fam, color, maxW) => { let s = size; ctx.font = `${weight} ${s}px ${fam}`; while (maxW && s > 12 && ctx.measureText(t).width > maxW) { s -= 2; ctx.font = `${weight} ${s}px ${fam}`; } ctx.fillStyle = color; ctx.fillText(t, x, y); return ctx.measureText(t).width; };
+  const INK = '#3B2320', RED = '#8E1D17', MUTED = '#9A7F68';
+  text(name || Y.hero.kicker.split('·').pop().trim(), W / 2, p(618), p(22), 700, serif, INK, p(400));           // 이름 띠
+  text(String(yf.score), W / 2, p(733), p(62), 700, serif, RED);                                                    // 점수
+  text(yf.kw.map(x => `#${x}`).join(' '), W / 2, p(795), p(23), 700, serif, RED, p(420));                         // 키워드
+  text(Y.hero.bandName[yf.band], W / 2, p(831), p(30), 700, serif, INK, p(420));                                  // 한 줄 평
+  const row = (a, b, y) => {                                                                                        // 항목 · 값 (가운데 정렬)
+    ctx.font = `500 ${p(16)}px ${sans}`; const wa = ctx.measureText(a).width;
+    let sb = p(17); ctx.font = `700 ${sb}px ${sans}`; while (sb > 12 && wa + p(14) + ctx.measureText(b).width > p(420)) { sb -= 2; ctx.font = `700 ${sb}px ${sans}`; }
+    const wb = ctx.measureText(b).width, x0 = W / 2 - (wa + p(14) + wb) / 2;
+    ctx.textAlign = 'left'; text(a, x0, y, p(16), 500, sans, MUTED); text(b, x0 + wa + p(14), y, sb, 700, sans, INK); ctx.textAlign = 'center';
+  };
+  row(Y.card.best, msShort(Y, yf.best), p(885));
+  row(Y.card.color, S.yong[chart.fav.yong].color, p(913));
+  text(Y.card.site, W / 2, p(1017), p(16), 500, sans, '#F3E3C3');                                                  // 하단 띠
   return new Promise(ok => cv.toBlob(ok, 'image/png'));
 }

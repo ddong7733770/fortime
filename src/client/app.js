@@ -1269,7 +1269,7 @@ ${t.luck}<section class="sec y-sec y-zlink"><a class="btn-ghost" href="/${C}/${Y
 }
 // 공유 카드: 이미지를 만들어 미리 보여 주고 공유·저장
 async function shareYearCard(Y, chart, yf) {
-  await makeAndShowCard($('#yShare'), () => YV.makeCard(Y, S, chart, yf), `fortune-${YEAR}.png`, `${Y.card.shareText} ${location.origin}/${C}/${YEAR}/`);
+  await makeAndShowCard($('#yShare'), () => YV.makeCard(Y, S, chart, yf, (activeRaw()?.name || '').trim()), `fortune-${YEAR}.png`, `${Y.card.shareText} ${location.origin}/${C}/${YEAR}/`);
 }
 // 공유 카드 공통: 버튼을 '만드는 중'으로 바꾸고 → 이미지 생성 → 미리보기 창(공유하기 · 이미지 저장 · 닫기)
 async function makeAndShowCard(btn, make, fname, shareText) {
