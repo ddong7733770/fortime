@@ -1,21 +1,21 @@
 /* 앱 전용 덧붙임 스타일 (사이트에는 들어가지 않음)
-   --ab : 화면 하단 AdMob 배너 높이(+제스처 바). 배너가 있는 동안 하단 탭·버튼을 그만큼 위로 올림 */
+   AdMob 배너는 하단 고정 메뉴(.tabs) 바로 위에 뜹니다(메뉴가 없는 화면은 맨 아래).
+   --ab : 배너 높이. 배너가 있는 동안 메뉴 위에 떠 있는 버튼·알림·내용 끝을 그만큼 더 위로 올림 */
 html { --ab: 0px; }
 /* 앱에는 애드센스가 없으므로 페이지 안 광고 자리는 모두 숨김 (광고는 하단 AdMob 배너 1개) */
 .is-app .ad, .is-app .ad-mock { display: none !important; }
 .is-app .adgate-box .ad { display: none !important; }
 
-.has-ab:not(.ab-hidden) body { padding-bottom: var(--ab); }
-.has-ab:not(.ab-hidden) .tabs { bottom: var(--ab); padding-bottom: 6px; }
-.has-ab:not(.ab-hidden) .sticky-cta { bottom: var(--ab); padding-bottom: 12px; }
-.has-ab:not(.ab-hidden) .has-bnav .sticky-cta,
-.has-ab:not(.ab-hidden).has-bnav .sticky-cta { bottom: calc(var(--nav-h) + var(--ab)); }
-.has-ab:not(.ab-hidden) .toast { bottom: calc(96px + var(--ab)); }
-.has-ab:not(.ab-hidden) .has-bnav .toast,
-.has-ab:not(.ab-hidden).has-bnav .toast { bottom: calc(var(--nav-h) + 24px + var(--ab)); }
-.has-ab:not(.ab-hidden) .fab { bottom: calc(var(--nav-h) + 16px + var(--ab)); }
-.has-ab:not(.ab-hidden) .has-bnav .foot,
-.has-ab:not(.ab-hidden).has-bnav .foot { padding-bottom: calc(var(--nav-h) + 40px); }
+/* 하단 메뉴가 있는 화면: 메뉴는 그대로, 그 위 요소만 배너 높이만큼 위로 */
+.has-ab:not(.ab-hidden) .has-bnav .foot { padding-bottom: calc(var(--nav-h) + 40px + env(safe-area-inset-bottom) + var(--ab)); }
+.has-ab:not(.ab-hidden) .has-bnav .sticky-cta { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + var(--ab)); }
+.has-ab:not(.ab-hidden) .has-bnav .toast { bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom) + var(--ab)); }
+.has-ab:not(.ab-hidden) .fab { bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom) + var(--ab)); }
 
-/* 앱에서는 길게 눌러 텍스트가 선택되거나 파란 터치 하이라이트가 생기지 않게 */
+/* 하단 메뉴가 없는 화면(언어 선택·정보 입력·안내 페이지): 배너가 맨 아래 → 그 위로 */
+.has-ab:not(.ab-hidden) body:not(.has-bnav) { padding-bottom: var(--ab); }
+.has-ab:not(.ab-hidden) body:not(.has-bnav) .sticky-cta { bottom: calc(var(--ab) + env(safe-area-inset-bottom)); padding-bottom: 12px; }
+.has-ab:not(.ab-hidden) body:not(.has-bnav) .toast { bottom: calc(96px + env(safe-area-inset-bottom) + var(--ab)); }
+
+/* 터치할 때 파란 하이라이트가 생기지 않게 */
 .is-app body { -webkit-tap-highlight-color: transparent; }

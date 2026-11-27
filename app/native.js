@@ -58,9 +58,16 @@ if (native && !window.__ttfBack) {
 }
 
 // ── 4) AdMob
-const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* */ } } };
-const setAB = h => html.style.setProperty('--ab', `${Math.max(0, Math.round(h))}px`);
-if (ss.get('ab')) { setAB(+ss.get('ab')); html.classList.add('has-ab'); }
+// 배너 위치: 하단 고정 메뉴(.tabs)가 있는 화면이면 메뉴 바로 위, 없으면 화면 맨 아래(제스처 바 위).
+// --ab = 배너 높이. 배너가 있는 동안 내용·버튼을 그만큼 위로 올림 (app.css)
+const store = s => ({ get: k => { try { return s.getItem(k); } catch { return null; } }, set: (k, v) => { try { s.setItem(k, v); } catch { /* */ } } });
+const ss = store(window.sessionStorage), ls = store(window.localStorage);
+function applyH(h) {
+  h = Math.max(0, Math.round(h || 0));
+  html.style.setProperty('--ab', `${h}px`);
+  html.classList.toggle('has-ab', h > 0);
+}
+if (ss.get('abM') && ls.get('abH')) applyH(+ls.get('abH')); // 이미 떠 있는 배너 높이로 바로 자리 잡기(깜빡임 방지)
 
 // 화면 아래 안전 영역(제스처 바) 높이: Capacitor가 넣어 주는 --safe-area-inset-bottom, 없으면 env()
 function bottomInset() {
@@ -70,6 +77,12 @@ function bottomInset() {
   p.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom);width:0;visibility:hidden';
   document.body.append(p); const h = p.getBoundingClientRect().height; p.remove();
   return h || 0;
+}
+// 배너를 화면 아래에서 얼마나 띄울지: 하단 메뉴가 있으면 메뉴 높이만큼
+function bannerMargin() {
+  const t = document.querySelector('.tabs');
+  if (t && getComputedStyle(t).display !== 'none') return Math.max(0, Math.round(window.innerHeight - t.getBoundingClientRect().top));
+  return Math.round(bottomInset());
 }
 
 let ready = null;
@@ -87,15 +100,15 @@ function initAds() {
 }
 
 async function startBanner() {
-  if (ss.get('abOn')) return; // 배너는 앱이 켜져 있는 동안 계속 떠 있음 (페이지를 옮겨도 다시 만들지 않음)
-  ss.set('abOn', '1');
-  const margin = Math.round(bottomInset());
-  AdMob.addListener(BannerAdPluginEvents.SizeChanged, s => {
-    const h = s && s.height ? s.height + margin : 0;
-    ss.set('ab', String(h)); setAB(h); html.classList.toggle('has-ab', h > 0);
-  });
-  AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => { ss.set('ab', '0'); setAB(0); html.classList.remove('has-ab'); });
-  await AdMob.showBanner({ adId: CFG.admob.banner, adSize: BannerAdSize.ADAPTIVE_BANNER, position: BannerAdPosition.BOTTOM_CENTER, margin, isTesting: CFG.admob.test });
+  // 배너 크기 알림은 페이지마다 다시 받음 (페이지를 옮기면 이전 페이지의 리스너는 사라짐)
+  AdMob.addListener(BannerAdPluginEvents.SizeChanged, s => { if (s && s.height > 0) { ls.set('abH', String(s.height)); applyH(s.height); } });
+  AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => { ss.set('abM', ''); applyH(0); });
+  const m = String(bannerMargin());
+  const shown = ss.get('abM');
+  if (shown === m && ls.get('abH')) { applyH(+ls.get('abH')); return; } // 같은 자리에 이미 떠 있으면 그대로
+  if (shown) await AdMob.removeBanner().catch(() => {}); // 자리(메뉴 유무)가 바뀌면 새 위치로 다시 띄움
+  ss.set('abM', m);
+  await AdMob.showBanner({ adId: CFG.admob.banner, adSize: BannerAdSize.ADAPTIVE_BANNER, position: BannerAdPosition.BOTTOM_CENTER, margin: +m, isTesting: CFG.admob.test });
 }
 
 // 키보드가 올라오면 배너가 입력칸을 가리지 않도록 잠시 숨김
