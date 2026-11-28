@@ -188,7 +188,7 @@ ${edit ? `<a class="txt-btn" href="/${c}/?edit=1">${esc(Lc.ui.edit)}</a>` : ''}
 function footer(c) {
   const Lc = L[c], U = Lc.ui;
   return `<footer class="foot">
-<nav class="foot-links"><a href="/${c}/zodiac/">${esc(U.zodiacIndex)}</a><a href="/${c}/horoscope/">${esc(U.signIndex)}</a>${c === 'ja' ? `<a href="/ja/blood/">${esc(U.bloodIndex)}</a>` : ''}</nav>
+<nav class="foot-links">${c === 'ko' ? '<a href="/ko/guide/">가이드</a>' : ''}<a href="/${c}/zodiac/">${esc(U.zodiacIndex)}</a><a href="/${c}/horoscope/">${esc(U.signIndex)}</a>${c === 'ja' ? `<a href="/ja/blood/">${esc(U.bloodIndex)}</a>` : ''}</nav>
 <nav class="foot-links small"><a href="/${c}/about/">${esc(U.about)}</a><a href="/${c}/privacy/">${esc(U.privacy)}</a><a href="/${c}/terms/">${esc(U.terms)}</a><a href="/${c}/contact/">${esc(U.contact)}</a></nav>
 <p class="disclaimer">${esc(Lc.disclaimer)}</p>
 <p class="copy">© ${new Date().getFullYear()} ${esc(BRAND)}</p>
@@ -291,6 +291,7 @@ ${showBlood ? `<fieldset class="field"><legend>${esc(U.blood)}</legend><div clas
 <p class="form-err" id="formErr" role="alert" hidden>${esc(U.required)}</p>
 <div class="sticky-cta"><button type="submit" class="btn-primary">${esc(U.submit)}</button></div>
 </form>
+${c === 'ko' ? `<a class="g-feature g-home" href="/ko/guide/sample/"><b>사주 풀이 예시 보기</b><span>입력하기 전에 결과가 어떻게 나오는지 먼저 확인해 보세요</span><i aria-hidden="true">›</i></a>` : ''}
 <section class="intro"><p>${esc(Lc.intro)}</p><p class="disc-inline">${esc(Lc.disclaimer)}</p></section>
 </main>
 ${footer(c)}
@@ -347,8 +348,8 @@ ${footer(c)}
 }
 
 // ── 4) 정적 운세 페이지 (띠, 별자리, 시진, 혈액형) — 매일 재빌드, 브라우저에서 날짜가 다르면 다시 계산
-function staticShell(c, { title, desc, canonical, alts, h1, bodyHTML, crumbs = '', bnav = false, sticky = true, cls = '', script = '' }) {
-  return `${head({ lang: c, title, desc, canonical, alts })}
+function staticShell(c, { title, desc, canonical, alts, h1, bodyHTML, crumbs = '', bnav = false, sticky = true, cls = '', script = '', noindex = false }) {
+  return `${head({ lang: c, title, desc, canonical, alts, noindex })}
 <body class="page-static ds2${bnav ? ' has-bnav' : ''}${cls ? ` ${cls}` : ''}" data-lang="${c}">
 ${header(c)}
 ${bnav ? `<nav class="tabs" aria-label="menu">${bottomNav(c)}</nav>` : ''}
@@ -481,6 +482,8 @@ ${adSlot('content', Lc.ui.ad)}
 }
 
 // ── 4-3) 60타입(일주) 공개 페이지 (한국어 먼저)
+// 60일주 상세: 해설을 보강한 일주만 검색에 노출 (보강 전에는 noindex·사이트맵 제외, 페이지는 그대로 열림)
+const TYPE_INDEXED = new Set([]);
 function buildTypes(c) {
   const T = L[c].masters?.types; if (!T) return;
   const base = `/${c}/type/`;
@@ -504,8 +507,8 @@ function buildTypes(c) {
 ${TV.typeDetailHTML(T, t, null, base)}</section>
 ${cta}${adSlot('content', L[c].ui.ad)}`;
     const desc = fmt(T.pageDesc, { ko: TV.typeKo(T, t), h: TV.typeH(t), tag: TV.typeTag(T, t) }).slice(0, 155);
-    write(`${c}/type/${t.slug}/index.html`, staticShell(c, { title: `${title} | ${BRAND}`, desc, canonical: `${base}${t.slug}/`, alts: null, h1: '', bodyHTML: body, bnav: true, sticky: false, cls: 'page-type', script: tScript }));
-    addPage(`${base}${t.slug}/`, null);
+    write(`${c}/type/${t.slug}/index.html`, staticShell(c, { title: `${title} | ${BRAND}`, desc, canonical: `${base}${t.slug}/`, alts: null, h1: '', bodyHTML: body, bnav: true, sticky: false, cls: 'page-type', script: tScript, noindex: !TYPE_INDEXED.has(t.slug) }));
+    if (TYPE_INDEXED.has(t.slug)) addPage(`${base}${t.slug}/`, null);
   });
 }
 
@@ -538,6 +541,112 @@ ${footer(c)}
   }
 }
 
+// ── 7) 가이드(한국어): 사주 기초 글 + 사주 풀이 예시. 원고는 src/guide/ko/*.md
+const GUIDE_DIR = path.join(ROOT, 'src/guide/ko');
+const GUIDE_TEAM = `${BRAND} 운영팀`;
+function mdInline(t) {
+  return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\((\/[^)\s]*)\)/g, '<a href="$2">$1</a>');
+}
+function mdHTML(src) {
+  const out = []; let list = null;
+  const flush = () => { if (list) { out.push(`<ul>${list.map(x => `<li>${mdInline(x)}</li>`).join('')}</ul>`); list = null; } };
+  for (const block of src.trim().split(/\n\s*\n/)) {
+    for (const line of block.split('\n')) {
+      if (line.startsWith('- ')) { (list ||= []).push(line.slice(2)); continue; }
+      flush();
+      if (line.startsWith('## ')) out.push(`<h2>${mdInline(line.slice(3))}</h2>`);
+      else if (line.startsWith('### ')) out.push(`<h3>${mdInline(line.slice(4))}</h3>`);
+      else if (line.startsWith('> ')) out.push(`<p class="g-tip">${mdInline(line.slice(2))}</p>`);
+      else if (line.trim()) out.push(`<p>${mdInline(line)}</p>`);
+    }
+    flush();
+  }
+  return out.join('\n');
+}
+function guideArticles() {
+  if (!fs.existsSync(GUIDE_DIR)) return [];
+  return fs.readdirSync(GUIDE_DIR).filter(f => f.endsWith('.md')).map(f => {
+    const raw = fs.readFileSync(path.join(GUIDE_DIR, f), 'utf8');
+    const m = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+    const meta = Object.fromEntries(m[1].split('\n').map(l => { const i = l.indexOf(':'); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }));
+    return { slug: f.replace(/\.md$/, ''), ...meta, order: +meta.order || 0, body: m[2] };
+  });
+}
+const GUIDE_GROUPS = ['입문', '오행', '천간', '지지', '십신', '운의 흐름'];
+const guideLd = (a, url) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Article', headline: a.title, description: a.desc, datePublished: a.date, dateModified: a.updated || a.date, inLanguage: 'ko', author: { '@type': 'Organization', name: GUIDE_TEAM }, publisher: { '@type': 'Organization', name: BRAND }, mainEntityOfPage: SITE + url }).replace(/</g, '\\u003c')}</script>`;
+const guideMeta = a => `<p class="g-meta">${esc(GUIDE_TEAM)} · ${esc(a.updated ? `${a.updated} 수정` : a.date)}</p>`;
+const guideCrumbs = `<nav class="crumbs"><a href="/ko/guide/">가이드</a></nav>`;
+const guideCta = `<div class="g-cta"><a class="btn-primary" href="/ko/">내 생일로 사주 보기</a><a class="btn-ghost" href="/ko/guide/sample/">사주 풀이 예시 보기</a></div>`;
+
+async function buildGuide() {
+  const c = 'ko';
+  const A = guideArticles().sort((a, b) => GUIDE_GROUPS.indexOf(a.group) - GUIDE_GROUPS.indexOf(b.group) || a.order - b.order);
+  // 글
+  A.forEach((a, i) => {
+    const url = `/ko/guide/${a.slug}/`;
+    const near = A.filter(x => x !== a).slice(0, 4);
+    const body = `${guideCrumbs}
+<article class="sec g-art"><h1 class="g-h1">${esc(a.title)}</h1>${guideMeta(a)}
+${mdHTML(a.body)}</article>
+${guideCta}
+${near.length ? `<section class="sec g-more"><h2>다른 글</h2><ul class="g-list">${near.map(x => `<li><a href="/ko/guide/${x.slug}/"><b>${esc(x.title.split(' — ')[0])}</b><small>${esc(x.title.split(' — ')[1] || '')}</small></a></li>`).join('')}</ul></section>` : ''}
+${adSlot('content', L[c].ui.ad)}${guideLd(a, url)}`;
+    write(`ko/guide/${a.slug}/index.html`, staticShell(c, { title: `${a.title.split(' — ')[0]} | ${BRAND} 가이드`, desc: a.desc.slice(0, 155), canonical: url, alts: null, h1: '', bodyHTML: body, bnav: true, sticky: false, cls: 'page-guide' }));
+    addPage(url, null);
+  });
+  // 사주 풀이 예시 (가상의 인물). 실제 계산 엔진으로 빌드할 때 결과를 고정
+  const SJ = await import('./dist/assets/saju.js');
+  const SV = await import('./dist/assets/saju-view.js');
+  const S = L.ko.saju;
+  const P = { y: 1997, m: 3, d: 11, timeMode: 'exact', hh: 10, mm: 0, country: 'KR', gender: 'F' };
+  const ch = SJ.chartOf(P);
+  const g = k => SV.gzH(ch.pillars[k]);
+  const want = { year: '丁丑', month: '癸卯', day: '壬子', hour: '乙巳' };
+  for (const k in want) if (g(k) !== want[k]) throw new Error(`[가이드 예시] ${k} ${g(k)} ≠ ${want[k]} (설명 문장 확인 필요)`);
+  if (ch.solarHM.join(':') !== '9:28') throw new Error(`[가이드 예시] 태양시 ${ch.solarHM}`);
+  const EL = ['목(木)', '화(火)', '토(土)', '금(金)', '수(水)'];
+  const STR = { '-2': '극신약', '-1': '신약', '0': '중화', '1': '신강', '2': '극신강' }[ch.strength];
+  const counts = ch.count.map((n, i) => `${EL[i]} ${n}`).join(' · ');
+  const steps = `<section class="sec g-art"><h2>여덟 글자는 이렇게 정해졌습니다</h2>
+<p>예시 인물은 <b>1997년 3월 11일 오전 10시(한국 표준시), 서울에서 태어난 여성</b>입니다. 실제 인물이 아니라 설명을 위해 정한 가상의 생년월일이며, 아래 결과는 forTime의 계산 엔진이 이 입력으로 만든 화면을 그대로 옮긴 것입니다.</p>
+<ul class="g-steps">
+<li><b>① 시각 보정</b> — 한국 표준시는 동경 135도 기준이지만 서울은 그보다 서쪽에 있어 태양 기준으로는 약 32분 늦습니다. 그래서 시계의 오전 10시 00분은 태양 시간 <b>9시 28분</b>으로 계산합니다.</li>
+<li><b>② 연주 丁丑(정축)</b> — 1997년 입춘은 2월 4일 오전 4시 2분 무렵입니다. 3월 11일은 입춘이 지났으므로 1997년의 간지인 정축(丁丑), 곧 소띠가 됩니다.</li>
+<li><b>③ 월주 癸卯(계묘)</b> — 경칩(3월 5일 오후 10시 4분 무렵)과 청명(4월 5일) 사이라 묘(卯)월입니다. 정(丁)년의 인월은 임인(壬寅)에서 시작하므로 그다음 달인 묘월은 계묘(癸卯)가 됩니다.</li>
+<li><b>④ 일주 壬子(임자)</b> — 60갑자가 하루에 한 칸씩 돌아가는 순환으로 보면 1997년 3월 11일은 임자(壬子)일입니다. 일간 임(壬)이 이 사주의 주인공, '나'를 뜻하는 글자입니다.</li>
+<li><b>⑤ 시주 乙巳(을사)</b> — 태양 시간 9시 28분은 사(巳)시(9시~11시)에 속합니다. 임(壬)일의 자시는 경자(庚子)에서 시작하므로 차례로 세면 사시는 을사(乙巳)입니다.</li>
+</ul>
+<p>달력이 어떻게 사주로 바뀌는지는 <a href="/ko/guide/calendar-and-solar-terms/">만세력과 절기</a>에서 더 자세히 설명합니다.</p></section>`;
+  const howto = `<section class="sec g-art"><h2>이 결과를 읽는 순서</h2>
+<ul class="g-steps">
+<li><b>일간</b> — 나를 뜻하는 글자는 임수(壬水), 큰물입니다. 모든 해석은 이 글자를 기준으로 합니다.</li>
+<li><b>오행 분포</b> — 여덟 글자를 다섯 기운으로 나누면 ${counts}입니다. 물이 가장 많고 쇠(金)는 하나도 없습니다. (<a href="/ko/guide/five-elements/">오행의 기본</a>)</li>
+<li><b>타고난 힘의 세기</b> — 지장간까지 따져 계산한 결과는 <b>${STR}</b>입니다. 물이 많아 보여도 봄(묘월)의 나무와 사시의 불이 물의 힘을 빼고, 축(丑)의 흙이 물을 누르기 때문입니다.</li>
+<li><b>용신</b> — 이 사주에 가장 필요한 기운은 <b>${EL[ch.fav.yong]}</b>입니다. 약한 물을 낳아 주는 기운이면서, 사주에 하나도 없는 기운이기도 합니다.</li>
+<li><b>십신과 대운</b> — 두드러진 성향(십신)과 10년마다 바뀌는 흐름(대운)은 결과 아래쪽에 이어집니다.</li>
+</ul></section>`;
+  const result = SV.sajuTabHTML(S, ch, '예시 인물', Date.now());
+  const sampleUrl = '/ko/guide/sample/';
+  const sample = { title: '사주 풀이 예시 — 한 사람의 결과를 처음부터 끝까지', desc: '1997년 3월 11일 오전 10시생 가상 인물의 사주를 forTime 계산 엔진으로 풀었습니다. 여덟 글자가 정해지는 과정, 오행 분포, 강약, 용신, 재물운과 대운까지 실제 결과 화면을 그대로 볼 수 있습니다.', date: '2026-11-28' };
+  const sBody = `${guideCrumbs}
+<section class="sec g-art"><h1 class="g-h1">${esc(sample.title)}</h1>${guideMeta(sample)}
+<p class="g-tip">생년월일을 넣기 전에 forTime의 사주 풀이가 어떤 모습인지 미리 볼 수 있는 페이지입니다. 계산 과정을 단계별로 설명한 뒤 실제 결과 화면을 그대로 보여 드립니다.</p></section>
+${steps}${howto}
+<h2 class="g-sub">forTime이 계산한 결과</h2>
+<div class="g-result">${result}</div>
+<div class="g-cta"><a class="btn-primary" href="/ko/">내 생일로 사주 보기</a><a class="btn-ghost" href="/ko/guide/">가이드 목록</a></div>${adSlot('content', L[c].ui.ad)}${guideLd(sample, sampleUrl)}`;
+  write(`ko/guide/sample/index.html`, staticShell(c, { title: `사주 풀이 예시 | ${BRAND} 가이드`, desc: sample.desc.slice(0, 155), canonical: sampleUrl, alts: null, h1: '', bodyHTML: sBody, bnav: true, sticky: false, cls: 'page-guide' }));
+  addPage(sampleUrl, null);
+  // 목록
+  const groups = GUIDE_GROUPS.map(gr => [gr, A.filter(a => a.group === gr)]).filter(([, l]) => l.length);
+  const hub = `<section class="sec g-art"><h1 class="g-h1">가이드</h1><p>사주를 처음 보는 분도 결과를 스스로 읽을 수 있도록, 기본 개념부터 차근차근 정리했습니다. 모든 글은 ${esc(GUIDE_TEAM)}이 forTime의 실제 계산 방식에 맞춰 직접 썼습니다.</p></section>
+<a class="sec g-feature" href="${sampleUrl}"><b>사주 풀이 예시</b><span>1997년 3월 11일 오전 10시생 예시 인물의 사주를 계산 과정부터 결과까지 한 번에 보기</span><i aria-hidden="true">›</i></a>
+${groups.map(([gr, l]) => `<section class="sec g-more"><h2>${esc(gr)}</h2><ul class="g-list">${l.map(x => `<li><a href="/ko/guide/${x.slug}/"><b>${esc(x.title.split(' — ')[0])}</b><small>${esc(x.title.split(' — ')[1] || '')}</small></a></li>`).join('')}</ul></section>`).join('')}
+${guideCta}`;
+  write('ko/guide/index.html', staticShell(c, { title: `가이드 — 사주 읽는 법 | ${BRAND}`, desc: '사주팔자, 만세력과 절기, 오행 등 사주를 스스로 읽는 데 필요한 기본 개념과 실제 풀이 예시를 정리한 forTime 가이드입니다.', canonical: '/ko/guide/', alts: null, h1: '', bodyHTML: hub, bnav: true, sticky: false, cls: 'page-guide' }));
+  addPage('/ko/guide/', null);
+}
+
 // ── 6) 부가 파일
 function buildMisc() {
   const today = new Date().toISOString().slice(0, 10);
@@ -545,9 +654,9 @@ function buildMisc() {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${pages.map(p => `<url><loc>${SITE}${p.loc}</loc><lastmod>${today}</lastmod>${p.alts ? p.alts.map(a => `<xhtml:link rel="alternate" hreflang="${a.hl}" href="${SITE}${a.href}"/>`).join('') : ''}</url>`).join('\n')}
 </urlset>`);
-  // AI 학습·수집 봇 차단 (검색·애드센스용 Googlebot, Mediapartners-Google 등은 그대로 허용)
+  // AI 학습·수집 봇 차단 (검색·애드센스용 Googlebot은 허용, 애드센스 크롤러 Mediapartners-Google은 결과 화면까지 허용)
   const AI_BOTS = ['GPTBot', 'ChatGPT-User', 'OAI-SearchBot', 'ClaudeBot', 'Claude-Web', 'Claude-SearchBot', 'Claude-User', 'anthropic-ai', 'CCBot', 'Google-Extended', 'GoogleOther', 'Applebot-Extended', 'PerplexityBot', 'Perplexity-User', 'Bytespider', 'Amazonbot', 'meta-externalagent', 'meta-externalfetcher', 'FacebookBot', 'cohere-ai', 'cohere-training-data-crawler', 'Diffbot', 'ImagesiftBot', 'Omgilibot', 'Omgili', 'YouBot', 'AI2Bot', 'Ai2Bot-Dolma', 'DuckAssistBot', 'MistralAI-User', 'PetalBot', 'Timpibot', 'VelenPublicWebCrawler', 'Webzio-Extended', 'iaskspider', 'Kangaroo Bot', 'Scrapy', 'img2dataset', 'TikTokSpider', 'Brightbot'];
-  write('robots.txt', `${AI_BOTS.map(b => `User-agent: ${b}\nDisallow: /\n`).join('\n')}\nUser-agent: *\nAllow: /\nDisallow: /*/result/\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
+  write('robots.txt', `${AI_BOTS.map(b => `User-agent: ${b}\nDisallow: /\n`).join('\n')}\nUser-agent: Mediapartners-Google\nAllow: /\n\nUser-agent: *\nAllow: /\nDisallow: /*/result/\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
   if (ADS.client) write('ads.txt', `google.com, ${ADS.client.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0\n`);
   write('manifest.webmanifest', JSON.stringify({ name: `${BRAND} 시운`, short_name: BRAND, id: '/', start_url: '/?source=home', scope: '/', display: 'standalone', lang: 'ko', description: 'Your fortune, hour by hour', background_color: '#FFFFFF', theme_color: '#FFFFFF', icons: [{ src: '/icon-192.png?v=3', sizes: '192x192', type: 'image/png' }, { src: '/icon-512.png?v=3', sizes: '512x512', type: 'image/png' }] }));
   write('_headers', `/assets/*\n  Cache-Control: public, max-age=86400\n/images/*\n  Cache-Control: public, max-age=86400\n/sw.js\n  Cache-Control: no-cache\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Robots-Tag: noai, noimageai\n`);
@@ -601,6 +710,7 @@ for (const f of ['app.js', 'content.js', 'engine.js', 'root.js', 'static.js', 'p
 
 buildRoot();
 for (const c of LANGS) { buildInput(c); buildResult(c); buildStatic(c); buildYear(c); buildTypes(c); buildPolicy(c); }
+await buildGuide();
 buildMisc();
 
 const count = fs.readdirSync(DIST, { recursive: true }).filter(f => f.endsWith('.html')).length;
