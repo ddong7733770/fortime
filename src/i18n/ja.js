@@ -37,7 +37,7 @@ export default {
     ad: '広告', adMock: '広告枠', rewardWait: '広告を再生中… {s}秒', close: '閉じる',
     about: 'サービス紹介', privacy: 'プライバシーポリシー', terms: '利用規約', contact: 'お問い合わせ', home: 'トップへ', language: '言語',
     zodiacIndex: '干支別 今日の運勢', signIndex: '12星座 今日の運勢', hourIndex: '十二時辰のはなし', bloodIndex: '血液型別 今日の運勢',
-    todayOf: '{x}の今日の運勢', asOf: '{d} 更新', cta: '自分の生年月日で詳しく占う', luckyNum: 'ラッキーナンバー', bornIn: '{y}年生まれ',
+    todayOf: '{x}の今日の運勢', asOf: '{d} 更新', cta: '自分の生年月日で詳しく占う', needInfo: "まだ生年月日と生まれた時刻が入力されていません。このページは誰にでも共通の内容です。入力すると、あなたに合わせた鑑定が見られます。", luckyNum: 'ラッキーナンバー', bornIn: '{y}年生まれ',
     hourPageTitle: '{x}の意味と運勢', moreLinks: 'ほかの占いを見る',
   },
 

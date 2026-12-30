@@ -37,7 +37,7 @@ export default {
     ad: 'Iklan', adMock: 'Ruang iklan', rewardWait: 'Iklan diputar… {s} dtk', close: 'Tutup',
     about: 'Tentang', privacy: 'Kebijakan Privasi', terms: 'Ketentuan Layanan', contact: 'Kontak', home: 'Beranda', language: 'Bahasa',
     zodiacIndex: 'Ramalan shio hari ini', signIndex: 'Ramalan zodiak harian', hourIndex: 'Dua belas waktu', bloodIndex: 'Ramalan golongan darah',
-    todayOf: 'Ramalan {x} hari ini', asOf: 'Diperbarui {d}', cta: 'Lihat ramalan pribadiku', luckyNum: 'Angka keberuntungan', bornIn: 'Lahir {y}',
+    todayOf: 'Ramalan {x} hari ini', asOf: 'Diperbarui {d}', cta: 'Lihat ramalan pribadiku', needInfo: "Kamu belum memasukkan tanggal dan jam lahir. Halaman ini berisi konten umum yang sama untuk semua orang. Masukkan datamu untuk melihat ramalan khusus untukmu.", luckyNum: 'Angka keberuntungan', bornIn: 'Lahir {y}',
     hourPageTitle: '{x}: makna dan keberuntungan', moreLinks: 'Ramalan lainnya',
   },
 

@@ -37,7 +37,7 @@ export default {
     ad: '광고', adMock: '광고 영역', rewardWait: '광고 시청 중… {s}초', close: '닫기',
     about: '서비스 소개', privacy: '개인정보처리방침', terms: '이용약관', contact: '문의', home: '처음으로', language: '언어',
     zodiacIndex: '띠별 오늘의 운세', signIndex: '별자리별 오늘의 운세', hourIndex: '12시진 이야기', bloodIndex: '혈액형별 오늘의 운세',
-    todayOf: '{x} 오늘의 운세', asOf: '{d} 기준', cta: '내 생년월일로 정확히 보기', luckyNum: '행운 번호', bornIn: '{y}년생',
+    todayOf: '{x} 오늘의 운세', asOf: '{d} 기준', cta: '내 생년월일로 정확히 보기', needInfo: "아직 생년월일시를 입력하지 않으셨어요. 이 페이지는 누구에게나 같은 공통 내용이고, 입력하면 나에게 맞춘 풀이를 볼 수 있습니다.", luckyNum: '행운 번호', bornIn: '{y}년생',
     hourPageTitle: '{x}의 의미와 운', moreLinks: '다른 운세 보기',
   },
 

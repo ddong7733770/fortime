@@ -247,8 +247,9 @@ ${p.blood !== null && p.blood !== undefined ? `<div><dt>${esc(U.blood)}</dt><dd>
     else if (sijinSel.value !== '') Object.assign(out, { timeMode: 'sijin', sijin: +sijinSel.value });
     if (form.blood && form.blood.value !== '') out.blood = +form.blood.value;
     store.set('profile', out);
-    const pending = session.get('inv');
-    location.href = pending ? `/${C}/result/love/?inv=${pending}` : `/${C}/result/fortune/`;
+    const pending = session.get('inv'), next = session.get('next');
+    session.del('next');
+    location.href = pending ? `/${C}/result/love/?inv=${pending}` : (typeof next === 'string' && next.startsWith(`/${C}/result/`) ? next : `/${C}/result/fortune/`);
   });
 }
 
@@ -1439,8 +1440,10 @@ if (isAdmin() && !document.prerendering) {
 if (body.classList.contains('page-input')) initInput();
 else if (body.classList.contains('page-result')) {
   const tab = body.dataset.tab;
-  if (!profile() && tab !== 'charm' && tab !== 'admin') {
+  // 생년월일시를 입력하기 전에는 어떤 결과 화면도 열지 않음(부적·선물 링크 포함) → 입력 후 가려던 화면으로
+  if (!profile() && tab !== 'admin') {
     if (qs.get('inv')) session.set('inv', qs.get('inv'));
+    session.set('next', location.pathname + location.search);
     location.replace(`/${C}/`);
   } else {
     const render = tab === 'admin' ? renderAdmin : HAS_M ? { fortune: renderFortune, master: renderMaster, year: renderYear, saju: renderMaster, love: renderMaster, time: renderTime, charm: renderCharm }[tab]

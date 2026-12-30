@@ -37,7 +37,7 @@ export default {
     ad: '广告', adMock: '广告位', rewardWait: '广告播放中… {s}秒', close: '关闭',
     about: '关于我们', privacy: '隐私政策', terms: '使用条款', contact: '联系我们', home: '返回首页', language: '语言',
     zodiacIndex: '十二生肖今日运势', signIndex: '十二星座今日运势', hourIndex: '十二时辰的故事', bloodIndex: '血型今日运势',
-    todayOf: '{x}今日运势', asOf: '{d} 更新', cta: '用我的生日精准查看', luckyNum: '幸运数字', bornIn: '{y}年出生',
+    todayOf: '{x}今日运势', asOf: '{d} 更新', cta: '用我的生日精准查看', needInfo: "您还没有输入出生日期和时间。本页是对所有人都相同的通用内容，输入后即可查看为您量身定制的解读。", luckyNum: '幸运数字', bornIn: '{y}年出生',
     hourPageTitle: '{x}的含义与运势', moreLinks: '更多运势',
   },
 

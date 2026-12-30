@@ -6,7 +6,9 @@ const qs = new URLSearchParams(location.search);
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem('ttf.lang')); } catch { /* */ }
 // 처음 온 사람은 이 언어 선택 화면에서 시작. 같은 기기에서 다시 오면 저장된 언어의 정보 입력 화면으로
-if (saved && !qs.has('pick')) location.replace(`/${saved}/`);
+let hasProfile = false;
+try { hasProfile = !!JSON.parse(localStorage.getItem('ttf.profile')); } catch { /* */ }
+if (saved && !qs.has('pick')) location.replace(hasProfile ? `/${saved}/result/fortune/` : `/${saved}/`);
 
 const MAP = { ko: 'ko', ja: 'ja', zh: 'zh', en: 'en', es: 'es', id: 'id', in: 'id', ms: 'id' };
 const guess = (navigator.languages || [navigator.language || 'ko']).map(l => MAP[l.toLowerCase().split('-')[0]]).find(Boolean) || 'en';

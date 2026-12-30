@@ -37,7 +37,7 @@ export default {
     ad: 'Anuncio', adMock: 'Espacio publicitario', rewardWait: 'Reproduciendo anuncio… {s} s', close: 'Cerrar',
     about: 'Acerca de', privacy: 'Política de privacidad', terms: 'Términos de uso', contact: 'Contacto', home: 'Inicio', language: 'Idioma',
     zodiacIndex: 'Horóscopo chino de hoy', signIndex: 'Horóscopo diario por signo', hourIndex: 'Las doce horas', bloodIndex: 'Fortuna por tipo de sangre',
-    todayOf: '{x}: fortuna de hoy', asOf: 'Actualizado {d}', cta: 'Ver mi lectura personal', luckyNum: 'Números de la suerte', bornIn: 'Nacidos en {y}',
+    todayOf: '{x}: fortuna de hoy', asOf: 'Actualizado {d}', cta: 'Ver mi lectura personal', needInfo: "Aún no has introducido tu fecha y hora de nacimiento. Esta página muestra contenido general, igual para todos. Introduce tus datos para ver una lectura hecha para ti.", luckyNum: 'Números de la suerte', bornIn: 'Nacidos en {y}',
     hourPageTitle: '{x}: significado y suerte', moreLinks: 'Más lecturas',
   },
 

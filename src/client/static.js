@@ -14,3 +14,8 @@ if (blocks.length) {
     }
   }).catch(() => {});
 }
+
+// 생년월일시를 아직 입력하지 않은 방문자: 이 페이지가 '공통 내용'이라는 안내와 입력 버튼을 맨 위에 보여 줌
+try {
+  if (!JSON.parse(localStorage.getItem('ttf.profile'))) document.getElementById('needInfo')?.removeAttribute('hidden');
+} catch { document.getElementById('needInfo')?.removeAttribute('hidden'); }

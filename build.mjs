@@ -185,10 +185,10 @@ ${edit ? `<a class="txt-btn" href="/${c}/?edit=1">${esc(Lc.ui.edit)}</a>` : ''}
 </header>`;
 }
 
-function footer(c) {
+function footer(c, { minimal = false } = {}) {
   const Lc = L[c], U = Lc.ui;
   return `<footer class="foot">
-<nav class="foot-links">${c === 'ko' ? '<a href="/ko/guide/">가이드</a>' : ''}<a href="/${c}/zodiac/">${esc(U.zodiacIndex)}</a><a href="/${c}/horoscope/">${esc(U.signIndex)}</a>${c === 'ja' ? `<a href="/ja/blood/">${esc(U.bloodIndex)}</a>` : ''}</nav>
+${minimal ? '' : `<nav class="foot-links">${c === 'ko' ? '<a href="/ko/guide/">가이드</a>' : ''}<a href="/${c}/zodiac/">${esc(U.zodiacIndex)}</a><a href="/${c}/horoscope/">${esc(U.signIndex)}</a>${c === 'ja' ? `<a href="/ja/blood/">${esc(U.bloodIndex)}</a>` : ''}</nav>`}
 <nav class="foot-links small"><a href="/${c}/about/">${esc(U.about)}</a><a href="/${c}/privacy/">${esc(U.privacy)}</a><a href="/${c}/terms/">${esc(U.terms)}</a><a href="/${c}/contact/">${esc(U.contact)}</a></nav>
 <p class="disclaimer">${esc(Lc.disclaimer)}</p>
 <p class="copy">© ${new Date().getFullYear()} ${esc(BRAND)}</p>
@@ -262,7 +262,6 @@ ${header(c)}
 <div class="now-text"><p class="now-is" id="nowIs"></p><p class="now-until">${esc(U.untilChange)} <b id="nowCount">--:--:--</b></p></div>
 </section>
 <h1 class="page-h">${esc(Lc.tagline)}</h1>
-${Z27S[c] ? `<a class="y-promo" href="/${c}/${Y27}/"><span class="y-promo-g">${GOAT}</span><span><b>${esc(Z27S[c].promo.title)}</b><small>${esc(Z27S[c].promo.sub)}</small></span><i aria-hidden="true">›</i></a>` : ''}
 <p class="invite-banner" id="inviteBanner" hidden></p>
 <section class="saved-card" id="savedCard" hidden>
 <h2>${esc(U.savedTitle)}</h2><p class="muted">${esc(U.savedNote)}</p>
@@ -291,10 +290,9 @@ ${showBlood ? `<fieldset class="field"><legend>${esc(U.blood)}</legend><div clas
 <p class="form-err" id="formErr" role="alert" hidden>${esc(U.required)}</p>
 <div class="sticky-cta"><button type="submit" class="btn-primary">${esc(U.submit)}</button></div>
 </form>
-${c === 'ko' ? `<a class="g-feature g-home" href="/ko/guide/sample/"><b>사주 풀이 예시 보기</b><span>입력하기 전에 결과가 어떻게 나오는지 먼저 확인해 보세요</span><i aria-hidden="true">›</i></a>` : ''}
 <section class="intro"><p>${esc(Lc.intro)}</p><p class="disc-inline">${esc(Lc.disclaimer)}</p></section>
 </main>
-${footer(c)}
+${footer(c, { minimal: true })}
 <script type="application/json" id="ttf-data">${JSON.stringify(clientData(c, false)).replace(/</g, '\\u003c')}</script>
 <script type="module" src="/assets/app.js?v=${VERSION}"></script>
 </body></html>`;
@@ -354,6 +352,7 @@ function staticShell(c, { title, desc, canonical, alts, h1, bodyHTML, crumbs = '
 ${header(c)}
 ${bnav ? `<nav class="tabs" aria-label="menu">${bottomNav(c)}</nav>` : ''}
 <main class="wrap static">
+<div class="need-info" id="needInfo" hidden><p>${esc(L[c].ui.needInfo)}</p><a class="btn-primary" href="/${c}/">${esc(L[c].ui.cta)}</a></div>
 ${crumbs}
 ${h1 ? `<h1 class="page-h">${esc(h1)}</h1>` : ''}
 ${bodyHTML}

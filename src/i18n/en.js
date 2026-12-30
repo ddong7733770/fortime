@@ -37,7 +37,7 @@ export default {
     ad: 'Ad', adMock: 'Ad space', rewardWait: 'Ad playing… {s}s', close: 'Close',
     about: 'About', privacy: 'Privacy Policy', terms: 'Terms of Use', contact: 'Contact', home: 'Home', language: 'Language',
     zodiacIndex: 'Chinese zodiac: today', signIndex: 'Daily horoscope by sign', hourIndex: 'The twelve hours (sijin)', bloodIndex: 'Blood type fortune',
-    todayOf: "{x}: today's fortune", asOf: 'Updated {d}', cta: 'Get my personal reading', luckyNum: 'Lucky numbers', bornIn: 'Born {y}',
+    todayOf: "{x}: today's fortune", asOf: 'Updated {d}', cta: 'Get my personal reading', needInfo: "You haven't entered your birth date and time yet. This page shows general content that is the same for everyone. Enter your details to get a reading made for you.", luckyNum: 'Lucky numbers', bornIn: 'Born {y}',
     hourPageTitle: '{x}: meaning and luck', moreLinks: 'More readings',
   },
 
