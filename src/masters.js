@@ -19,14 +19,15 @@ const favG = (chart, g) => SJ.elValue(chart, SJ.elOfGroup(chart.dayStem, g)) >= 
 export function hourDetail(chart, d) {
   const ds = d.saju.gz.stem;
   return d.hours.map((score, i) => {
+    const raw = d.hoursRaw ? d.hoursRaw[i] : score;
     const hg = SJ.hourGZ(ds, i);
     const tg = SJ.tenGod(chart.dayStem, hg.stem);
     const grp = SJ.groupOf(tg);
     return {
-      i, score, stem: hg.stem, branch: hg.branch, tg, grp,
+      i, score, raw, stem: hg.stem, branch: hg.branch, tg, grp,
       fav: favG(chart, grp),
       rel: SJ.branchRel(hg.branch, chart.pillars.day.branch), // 내 일지(나와 배우자 자리)와의 관계
-      band: score >= 80 ? 3 : score >= 66 ? 2 : score >= 50 ? 1 : 0,
+      band: raw >= 80 ? 3 : raw >= 66 ? 2 : raw >= 50 ? 1 : 0,
       sleep: i === 0 || i === 1 || i === 2, // 23~05시
       dawn: i === 3,                         // 05~07시
     };
@@ -41,7 +42,7 @@ export function workHours(chart, d) {
   const out = {}, used = {};
   for (const [kind, pref] of Object.entries(WORK_PREF)) {
     const val = h => {
-      let v = h.score;
+      let v = h.raw;
       const pi = pref.indexOf(h.grp);
       if (pi >= 0) v += (h.fav ? 12 : 3) - pi * 5; // 첫째 기운에 더 큰 가중치
       if (h.rel === 'hap' || h.rel === 'samhap') v += kind === 'meeting' ? 8 : 4;
@@ -163,8 +164,9 @@ export function yearFortune(chart, y = 2027, P = null) {
   const mid = Date.UTC(y, 6, 1);
   const dae = currentDaeun(chart, mid);
   const ev = yi.ev, dv = dae ? dae.ev.val : 0;
-  const score = clampN(Math.round(ev.raw * 0.9 + 14 + dv * 2.2), 40, 97);
-  const band = score >= 82 ? 4 : score >= 72 ? 3 : score >= 62 ? 2 : score >= 52 ? 1 : 0;
+  const sRaw = clampN(Math.round(ev.raw * 0.9 + 14 + dv * 2.2), 40, 97);
+  const band = sRaw >= 82 ? 4 : sRaw >= 72 ? 3 : sRaw >= 62 ? 2 : sRaw >= 52 ? 1 : 0;
+  const score = SJ.toDisp(sRaw, 40, 97);
   // 분야: 세운 + 대운 바탕
   const dom = {};
   for (const k of ['wealth', 'love', 'work', 'health']) {
@@ -173,7 +175,7 @@ export function yearFortune(chart, y = 2027, P = null) {
   }
   // 12달 (양력 1~12월, 각 달 15일이 속한 절기의 월주)
   const months = monthScan(chart, y, 1, 12).map(mo => {
-    const s = clampN(Math.round(mo.ev.raw * 0.85 + 13 + (score - 68) * 0.35), 32, 98);
+    const s = clampN(Math.round(mo.ev.raw * 0.85 + 13 + (sRaw - 68) * 0.35), 32, 98);
     const md = mo.ev.domRaw;
     const order = Object.keys(md).sort((a, b) => md[b] - md[a]);
     // 이 달의 좋은 날 2개(그날 일진이 원국과 가장 잘 맞는 날)
@@ -181,9 +183,9 @@ export function yearFortune(chart, y = 2027, P = null) {
     const days = [];
     for (let d = 1; d <= dim; d++) { const g = SJ.dateGZ(y, mo.m, d); days.push({ d, v: SJ.evalGZ(chart, g.stem, g.branch, chart.male).raw }); }
     const good = days.sort((a, b) => b.v - a.v || a.d - b.d).slice(0, 2).map(x => x.d).sort((a, b) => a - b);
-    return { ...mo, score: s, band: s >= 80 ? 4 : s >= 70 ? 3 : s >= 60 ? 2 : s >= 50 ? 1 : 0, top: order[0], low: order[order.length - 1], good };
+    return { ...mo, score: SJ.toDisp(s, 32, 98), raw: s, band: s >= 80 ? 4 : s >= 70 ? 3 : s >= 60 ? 2 : s >= 50 ? 1 : 0, top: order[0], low: order[order.length - 1], good };
   });
-  const byScore = [...months].sort((a, b) => b.score - a.score || a.m - b.m);
+  const byScore = [...months].sort((a, b) => b.raw - a.raw || a.m - b.m);
   const best = byScore.slice(0, 3).map(x => x.m).sort((a, b) => a - b);
   const worst = byScore.slice(-2).map(x => x.m).sort((a, b) => a - b);
   // 키워드 3개: 천간의 기운, 지지의 기운, 원국과의 관계(없으면 신살·용신)

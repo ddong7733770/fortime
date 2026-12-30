@@ -59,7 +59,7 @@ export function siunHTML(M, L, d, chart, nowMinute) {
   const H = M.haewoon.siun, U = M.ui;
   const hs = MS.hourDetail(chart, d);
   const day = hs.filter(h => !h.sleep && !h.dawn);
-  const best = day.reduce((a, b) => (b.score > a.score ? b : a)), worst = day.reduce((a, b) => (b.score < a.score ? b : a));
+  const best = day.reduce((a, b) => (b.raw > a.raw ? b : a)), worst = day.reduce((a, b) => (b.raw < a.raw ? b : a));
   const cur = Math.floor(((nowMinute + 60) % 1440) / 120);
   const card = h => {
     const g = H.tg[h.tg][h.fav ? 0 : 1];
@@ -127,7 +127,7 @@ export function hanaDate(M, S, L, d, chart, now = new Date()) {
   const lv = lvl(d.domains.love);
   const grp = SJ.groupOf(ev.tgS), fav = SJ.elValue(chart, SJ.STEM_EL[ev.stem]) >= 0 ? 0 : 1;
   const mood = pickR(D.mood[grp][fav], r[19]);
-  const bi = [4, 5, 6, 7, 8, 9, 10, 11].reduce((a, i) => (d.hours[i] > d.hours[a] ? i : a), 5);
+  const bi = [4, 5, 6, 7, 8, 9, 10, 11].reduce((a, i) => (d.hoursRaw[i] > d.hoursRaw[a] ? i : a), 5);
   const slot = bi <= 5 ? 0 : bi <= 7 ? 1 : bi <= 9 ? 2 : 3;
   const hName = /\)$/.test(L.sijin[bi]) ? `${L.sijin[bi]} ${sijinRange(bi)}` : `${L.sijin[bi]}(${sijinRange(bi)})`;
   const mo = now.getMonth() + 1, sea = mo >= 3 && mo <= 5 ? 0 : mo >= 6 && mo <= 8 ? 1 : mo >= 9 && mo <= 11 ? 2 : 3;
@@ -173,8 +173,9 @@ export function compatReading(M, S, a, b, kind) {
     clash: cl(3 + (relV[dayRel] || 0) + (stemChung ? -1 : 0) + (vEl < 0 ? -0.6 : 0.4)),
     grow: cl(3 + (vEl >= 0 ? 0.8 : -0.5) + (vBA >= 0 ? 0.6 : -0.3) + (grp === 4 ? 0.5 : 0)),
   };
-  const score = Math.max(35, Math.min(97, Math.round(28 + (axes.pull + axes.talk + axes.clash + axes.grow) * 3.4 + (vEl >= 0 ? 4 : 0) + (vBA >= 0 ? 4 : 0))));
-  const band = score >= 85 ? 3 : score >= 70 ? 2 : score >= 55 ? 1 : 0;
+  const raw = Math.max(35, Math.min(97, Math.round(28 + (axes.pull + axes.talk + axes.clash + axes.grow) * 3.4 + (vEl >= 0 ? 4 : 0) + (vBA >= 0 ? 4 : 0))));
+  const band = raw >= 85 ? 3 : raw >= 70 ? 2 : raw >= 55 ? 1 : 0;
+  const score = SJ.toDisp(raw, 35, 97);
   const elLine = SJ.STEM_EL[A.dayStem] === bEl ? C.el.same : vEl >= 0 ? fmt(C.el.help, { el: S.el[bEl] }) : fmt(C.el.strain, { el: S.el[bEl] });
   const kindT = (C.kind[kind] || C.kind.lover)[band >= 2 ? 'good' : 'bad'];
   const elA = SJ.STEM_EL[A.dayStem];
@@ -211,10 +212,10 @@ export function dohanSections(M, S, L, d, chart, now = new Date()) {
     const w = wh[kind].worst; if (!badMap.has(w.i)) badMap.set(w.i, { h: w, kinds: [] }); badMap.get(w.i).kinds.push(kind);
   });
   // 유리한 시간은 2개만: 여러 일정에 겹치는 시간 → 점수 높은 시간 순으로 고르고, 빠진 일정은 두 시간 중 더 맞는 쪽에 붙임
-  const pick2 = [...goodMap.values()].sort((x, y) => y.kinds.length - x.kinds.length || y.h.score - x.h.score || x.h.i - y.h.i).slice(0, 2);
+  const pick2 = [...goodMap.values()].sort((x, y) => y.kinds.length - x.kinds.length || y.h.raw - x.h.raw || x.h.i - y.h.i).slice(0, 2);
   KINDS.forEach(kind => {
     if (pick2.some(g => g.kinds.includes(kind))) return;
-    const t = pick2.find(g => wh[kind].pref.includes(g.h.grp)) || [...pick2].sort((x, y) => y.h.score - x.h.score)[0];
+    const t = pick2.find(g => wh[kind].pref.includes(g.h.grp)) || [...pick2].sort((x, y) => y.h.raw - x.h.raw)[0];
     t.kinds.push(kind);
   });
   goodMap.clear(); pick2.forEach(g => goodMap.set(g.h.i, g));

@@ -165,15 +165,17 @@ export function daily(p, dateK, turn = 0, lang = 'ko') {
       domains[k] = Math.min(5, domains[k] + 1);
     }
   }
-  const score = clamp(base + kai, 32, 98);
-  const hours = Array.from({ length: 12 }, (_, i) => {
+  const scoreRaw = clamp(base + kai, 32, 98);
+  const hoursRaw = Array.from({ length: 12 }, (_, i) => {
     const hg = SJ.hourGZ(today.stem, i);
     let hv = SJ.elValue(chart, SJ.STEM_EL[hg.stem]) + SJ.elValue(chart, SJ.BRANCH_EL[hg.branch]);
     const rr = SJ.branchRel(hg.branch, chart.pillars.day.branch); if (rr) hv += HOUR_REL[rr];
-    return clamp(score - 2 + hv * 5.5, 15, 99);
+    return clamp(scoreRaw - 2 + hv * 5.5, 15, 99);
   });
-  const best = pickHour(hours, Math.max);
-  const worst = pickHour(hours, Math.min);
+  const score = SJ.toDisp(scoreRaw, 32, 98);
+  const hours = hoursRaw.map(h => SJ.toDisp(h, 15, 99));
+  const best = pickHour(hoursRaw, Math.max);
+  const worst = pickHour(hoursRaw, Math.min);
   const helperM = Math.floor(r() * 16);
   let drainM = Math.floor(r() * 16); if (drainM === helperM) drainM = (drainM + 5) % 16;
   const helperB = Math.floor(r() * 4);
@@ -181,10 +183,10 @@ export function daily(p, dateK, turn = 0, lang = 'ko') {
   const luckEl = turn % 2 ? chart.fav.hee : chart.fav.yong;
   const pick = arr => arr[Math.floor(r() * arr.length)];
   return {
-    date: dateK, turn, score, rel,
-    band: score >= 85 ? 3 : score >= 70 ? 2 : score >= 55 ? 1 : 0,
-    power: clamp(70 + r() * 29, 70, 99),
-    hours, best, worst, domains,
+    date: dateK, turn, score, scoreRaw, rel,
+    band: scoreRaw >= 85 ? 3 : scoreRaw >= 70 ? 2 : scoreRaw >= 55 ? 1 : 0,
+    power: clamp(70 + r() * 30, 70, 100),
+    hours, hoursRaw, best, worst, domains,
     color: pick(EL_COLORS[luckEl]),
     direction: pick(EL_DIRS[luckEl]),
     numbers: luckyNumbers(r, lang, chart.fav.yong),
@@ -226,12 +228,12 @@ export function compat(a, b, dateK) {
   const rel = relation(A.animal, B.animal);
   const ea = SIGN_ELEMENT[A.sign], eb = SIGN_ELEMENT[B.sign];
   const elem = ea === eb ? 10 : (Math.abs(ea - eb) === 2 ? 6 : 0);
-  const score = clamp(48 + rel * 9 + elem + r() * 22, 30, 99);
+  const raw = clamp(48 + rel * 9 + elem + r() * 22, 30, 99), score = SJ.toDisp(raw, 30, 99);
   const da = daily(A, dateK), db = daily(B, dateK);
   const together = da.hours.map((h, i) => Math.round((h + db.hours[i]) / 2));
   return {
     score, rel, elemMatch: elem > 0,
-    band: score >= 85 ? 3 : score >= 70 ? 2 : score >= 55 ? 1 : 0,
+    band: raw >= 85 ? 3 : raw >= 70 ? 2 : raw >= 55 ? 1 : 0,
     together, bestHour: pickHour(together, Math.max),
     A, B, rolls: Array.from({ length: 16 }, () => r()),
   };
@@ -240,10 +242,10 @@ export function compat(a, b, dateK) {
 // 정적 페이지용: 띠·별자리·시진·혈액형별 '오늘' 운세 (개인정보 없이)
 export function generic(kind, idx, dateK, lang = 'ko') {
   const r = rng(`${kind}#${idx}#${dateK}`);
-  const score = clamp(50 + r() * 45, 45, 98);
-  const dom = () => clamp(score / 20 + (r() - 0.5) * 2.4, 1, 5);
+  const raw = clamp(50 + r() * 45, 45, 98), score = SJ.toDisp(raw, 45, 98);
+  const dom = () => clamp(raw / 20 + (r() - 0.5) * 2.4, 1, 5);
   return {
-    score, band: score >= 85 ? 3 : score >= 70 ? 2 : score >= 55 ? 1 : 0,
+    score, band: raw >= 85 ? 3 : raw >= 70 ? 2 : raw >= 55 ? 1 : 0,
     domains: { wealth: dom(), love: dom(), work: dom(), health: dom() },
     color: Math.floor(r() * 12), direction: Math.floor(r() * 8),
     numbers: luckyNumbers(r, lang), bestHour: DAY_SIJIN[Math.floor(r() * DAY_SIJIN.length)],

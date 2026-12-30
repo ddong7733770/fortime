@@ -19,7 +19,7 @@ const pickS = (arr, seed, salt = 0) => arr[Math.abs(seed * 13 + salt * 7) % arr.
 function graphSVG(Y, yf) {
   const W = 360, H = 170, x0 = 22, x1 = W - 14, yTop = 22, yBot = 128;
   const xs = i => x0 + (i * (x1 - x0)) / 11;
-  const ys = s => yBot - ((Math.max(30, Math.min(100, s)) - 30) / 70) * (yBot - yTop);
+  const ys = s => yBot - ((Math.max(70, Math.min(100, s)) - 70) / 30) * (yBot - yTop);
   const pts = yf.months.map((m, i) => [xs(i), ys(m.score)]);
   let d = `M${pts[0][0]},${pts[0][1]}`;
   for (let i = 1; i < pts.length; i++) { const [px, py] = pts[i - 1], [cx, cy] = pts[i], mx = (px + cx) / 2; d += ` C${mx},${py} ${mx},${cy} ${cx},${cy}`; }

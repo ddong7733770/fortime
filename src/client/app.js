@@ -1195,7 +1195,7 @@ ${adSlot('tab')}`;
     const dd = dHTML(dDay(today, sel));
     const lead = HAS_M ? MV.fortuneReading(M, S, d).flow : S ? todayReading(S, d).flow : summaryText(L, d.band, d.rolls, 'now');
     const dom = k => (HAS_M ? MV.fortuneDomain(M, S, d, k) : S ? domainReading(S, d, k) : domainText(L, k, d.domains[k], d.rolls, ['wealth', 'love', 'work', 'health'].indexOf(k), 'now'));
-    const top = [4, 5, 6, 7, 8, 9, 10, 11].sort((a, b) => d.hours[b] - d.hours[a] || a - b).slice(0, 2).sort((a, b) => a - b);
+    const top = [4, 5, 6, 7, 8, 9, 10, 11].sort((a, b) => d.hoursRaw[b] - d.hoursRaw[a] || a - b).slice(0, 2).sort((a, b) => a - b);
     $('#tOut').innerHTML = `<section class="sec t-res">
 <p class="who"><span class="t-chip">${dd}</span> ${esc(fmtDate(L, sel))}</p>
 <p class="big-score"><span>${d.score}</span><small>/100</small></p>

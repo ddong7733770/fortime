@@ -314,3 +314,11 @@ export function dateGZ(y, m, d) { return dayGZ(y, m, d); }
 export const hourGZ = (dayStem, h) => ({ stem: hourStem(dayStem, h), branch: h });
 // 그 달·그 해의 간지(그 날짜 정오가 속한 절기 기준)
 export function monthYearGZAt(y, m, d) { return yearMonthGZ(Date.UTC(y, m - 1, d, 3)); }
+
+// ── 화면에 보이는 운세 수치 범위: 최저 70 ~ 최고 100
+// 계산은 각 운세의 원래 범위(lo~hi)로 하고(문장 단계·순위는 그대로), 보여 주는 숫자만 70~100으로 고르게 옮김
+export const SCORE_MIN = 70, SCORE_MAX = 100;
+export function toDisp(v, lo, hi) {
+  const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+  return Math.round(SCORE_MIN + t * (SCORE_MAX - SCORE_MIN));
+}
