@@ -403,10 +403,8 @@ ${days.length ? `<section class="sec saved-up">${days.map(x => { const dd = E.da
 ${rankHTML}${yijiHTML}
 
 <section class="sec${mode === 'reveal' ? ' fate-soft late' : ''}"><ul class="domains">${['wealth', 'love', 'work', 'health'].map((k, i) => `<li><span class="d-label">${esc(U.domains[k])}</span>${pips(d.domains[k])}<span class="d-line">${esc(S ? domainReading(S, d, k) : domainText(L, k, d.domains[k], r, i))}</span></li>`).join('')}</ul></section>
-${tomorrowHTML(p, today)}
 
 
-${flowHTML(p, today, today, d.score, true)}
 
 <section class="sec rel"><h2>${esc(U.relTitle)}</h2>
 <div class="rel-grid"><div class="good"><p>${esc(U.helper)}</p><b>${relCells[0][1]}</b><span>${relCells[1][1]}</span></div><div class="bad"><p>${esc(U.drain)}</p><b>${relCells[0][2]}</b><span>${relCells[1][2]}</span></div></div>
@@ -466,7 +464,6 @@ ${ts.left <= 0 ? `<p class="fate-none">${esc(fmt(U.fateAllUsed, { t: hhmm(per.ne
   const placeGate = () => { const el = $('#placeGate'); if (el) { el.innerHTML = gateHTML(gate('place')); bindGate(el, 'place', () => renderFortune(false)); } };
   placeGate();
   mountPlace($('#placeSec'), { C, D, U, weakest: d.domains[weakK] >= 4 ? null : { k: weakK, v: d.domains[weakK] }, getGate: () => gate('place'), onUsed: placeGate, fortune: { score: d.score, band: d.band, dir: d.direction, dirNames: L.directions } });
-  animateFlow($('.flow'));
   pushAds(app());
 }
 
@@ -605,8 +602,6 @@ ${tz.domainsHTML}
 
 <section class="sec mcards"><h2>${esc(M.ui.cardsTitle)}</h2><div class="mc-list">${MASTERS.map(card).join('')}</div></section>
 
-${flowHTML(p, today, today, d.score, true)}
-${tomorrowHTML(p, today)}
 
 ${adSlot('A')}
 
@@ -654,7 +649,6 @@ ${ts.left <= 0 ? `<p class="fate-none">${esc(fmt(U.fateAllUsed, { t: hhmm(per.ne
   const placeGate = () => { const el = $('#placeGate'); if (el) { el.innerHTML = gateHTML(gate('place')); bindGate(el, 'place', () => renderFortune(false)); } };
   placeGate();
   mountPlace($('#placeSec'), { C, D, U, weakest: d.domains[weakK] >= 4 ? null : { k: weakK, v: d.domains[weakK] }, getGate: () => gate('place'), onUsed: placeGate, fortune: { score: d.score, band: d.band, dir: d.direction, dirNames: L.directions } });
-  animateFlow($('.flow'));
   pushAds(app());
   void r;
 }
@@ -1005,12 +999,6 @@ async function changeFate() {
   }
 }
 
-// 내일 미리보기: 점수와 가장 큰 근거 한 줄
-function tomorrowHTML(p, today) {
-  const t = addDays(today, 1), d2 = E.daily(p, t, 0, C);
-  const line = HAS_M ? MV.fortuneReading(M, S, d2).flow : S ? todayReading(S, d2).flow : '';
-  return `<section class="sec tmr"><a href="/${C}/result/time/?d=${t}"><span class="tmr-l">${esc(HAS_M ? U.tomorrow : S ? S.ui.tomorrow : U.tomorrow)}<small>${esc(fmtDate(L, t))}</small></span><b>${d2.score}</b></a>${line ? `<p class="muted">${esc(line)}</p>` : ''}</section>`;
-}
 
 // ── 사주 탭 (사주 풀이 문장이 있는 언어만)
 function renderSaju() {
@@ -1019,36 +1007,6 @@ function renderSaju() {
   app().innerHTML = sajuTabHTML(S, E.SJ.chartOf(p), p.name || '') + adSlot('tab');
   const now = $('.daeun .is-now'); if (now) now.parentElement.scrollLeft = now.offsetLeft - now.parentElement.offsetLeft - 16; // 지금 대운이 보이게
   pushAds(app());
-}
-
-// 앞뒤 7일 흐름 그래프. link=true면 점을 누를 때 타임머신으로 이동
-function flowHTML(p, center, today, todayScore, link) {
-  const span = Array.from({ length: 15 }, (_, i) => addDays(center, i - 7));
-  const sc = span.map(k => (k === today && todayScore != null ? todayScore : E.daily(p, k, 0, C).score));
-  const W = 340, H = 150, x = i => 14 + i * ((W - 28) / 14), yv = v => H - 22 - (v - 30) / 70 * (H - 44);
-  const path = sc.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${yv(v).toFixed(1)}`).join('');
-  const ti = span.indexOf(today);
-  const dot = (v, i) => { const c = `<circle cx="${x(i)}" cy="${yv(v)}" r="${i === 7 ? 6 : 3.5}" class="${i === 7 ? 'pt sel' : 'pt'}"><title>${span[i]} ${v}</title></circle>`; return link && span[i] > today ? `<a href="/${C}/result/time/?d=${span[i]}">${c}<circle cx="${x(i)}" cy="${yv(v)}" r="11" class="hit"/></a>` : c; };
-  return `<section class="sec flow"><h2>${esc(U.flow)}</h2>
-<svg viewBox="0 0 ${W} ${H}" class="flow-svg flow-anim" role="img" aria-label="${esc(U.flow)}">
-<line x1="14" x2="${W - 14}" y1="${yv(70)}" y2="${yv(70)}" class="grid"/>
-${ti >= 0 ? `<line x1="${x(ti)}" x2="${x(ti)}" y1="10" y2="${H - 20}" class="today"/>` : ''}
-<path d="${path}" class="line"/>
-${sc.map(dot).join('')}
-<text x="${x(0)}" y="${H - 4}" class="ax">${span[0].slice(5).replace('-', '/')}</text><text x="${x(7)}" y="${H - 4}" class="ax mid" text-anchor="middle">${center.slice(5).replace('-', '/')}</text><text x="${x(14)}" y="${H - 4}" class="ax" text-anchor="end">${span[14].slice(5).replace('-', '/')}</text>
-<text x="${x(7)}" y="${yv(sc[7]) - 12}" class="val" text-anchor="middle">${sc[7]}</text>
-</svg><p class="flow-note">${esc(U.flowNote)}</p></section>`;
-}
-// 그래프가 화면에 들어오면 선이 그려지고 점이 차례로 나타남
-function animateFlow(sec) {
-  const svg = sec?.querySelector('.flow-anim'); if (!svg) return;
-  const line = svg.querySelector('.line'), len = line.getTotalLength();
-  line.style.strokeDasharray = `${len} ${len}`; line.style.strokeDashoffset = len;
-  svg.querySelectorAll('.pt').forEach((c, i) => { c.style.transitionDelay = `${0.15 + i * 0.07}s`; });
-  const play = () => { svg.classList.add('is-play'); line.style.strokeDashoffset = 0; };
-  if (reduceMotion || !('IntersectionObserver' in window)) return play();
-  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { play(); io.disconnect(); } }, { threshold: 0.4 });
-  io.observe(svg);
 }
 
 async function shareFortune(p, d, summary, day) {
